@@ -4,17 +4,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # 必填,故意不给默认值。模型名是跟着账号走的,给一个默认值等于替学员猜:猜错不会在
-    # 启动时报错,而是在第一次调模型时抛一个看不懂的上游 401。没有默认值,缺了就在启动
-    # 时报 chat_model Field required,直接指向 .env。调优常量(top_k、步数、阈值这些)
-    # 是另一类,它们该留在代码里带默认值。
     chat_model: str
-    # 三组上游各自直连,不经网关。base_url 和 key 跟着账号走,所以和 chat_model 一样必填;
-    # 嵌入和重排都在硅基流动、地址固定,给了默认值,只有 key 要填。
     chat_base_url: str
     chat_api_key: str
+
     embed_base_url: str = "https://api.siliconflow.cn/v1"
-    embed_api_key: str
+    embed_api_key: str 
+
     rerank_base_url: str = "https://api.siliconflow.cn/v1"
     rerank_api_key: str
     # 思考链控制。三项都留空就用上游默认,填了才传。
@@ -27,11 +23,13 @@ class Settings(BaseSettings):
     token_budget: int = 2000
     database_url: str = "mysql+asyncmy://root:root@localhost:3306/mewhelp"
     test_database_url: str = "mysql+asyncmy://root:root@localhost:3306/mewhelp_ch02_test"
-    # ch03 知识库检索
-    embed_model: str = "BAAI/bge-m3"          # 上游真实名(无网关别名可用)
+
+    # 知识库检索
+    embed_model: str = "BAAI/bge-m3"          
     milvus_uri: str = "http://localhost:19530"   # ch04: Lite → Standalone
+
     # ch04 混合检索 + 重排
-    rerank_model: str = "BAAI/bge-reranker-v2-m3"   # 上游真实名
+    rerank_model: str = "BAAI/bge-reranker-v2-m3"  
     recall_top_k: int = 50        # dense/BM25 各召回 Top-50
     rerank_top_k: int = 10        # 精排出 Top-10
     subquery_split: bool = True   # 一问多意图时按子句拆开各检索一遍再轮转合并(见 retrieval)
@@ -58,16 +56,14 @@ class Settings(BaseSettings):
     mcp_tool_timeout: float = 10.0       # MCP 工具默认超时(走 HTTP,放宽)
     tool_max_retries: int = 2            # 只读工具暂时性故障最大重试次数
     demo_ticket_delay_seconds: float = 0.0  # 验收 6:>0 时 create_ticket 人为变慢(写超时演示)
-    # ch09 可观测(Langfuse 自部署;三者齐全才挂回调,缺省时系统照常跑、测试环境不依赖)
-    # 环境变量名与课程 README/SDK 一致:LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY / LANGFUSE_BASE_URL
+
+    # Langfuse 部署
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
-    langfuse_base_url: str = ""     # 如 http://localhost:3000(自部署地址,数据不出门)
-    # ch09 置信度闸(正式版):阈值由 make calibrate-confidence 在 ch04 评估集上校准回填,不拍脑袋
-    # 实测:可答桶 p50=0.715 vs 应拒桶 p50=0.105/max=0.251,YoudenJ 最优点 0.26
-    # (可答通过率 85%、应拒放行率 0%,报告见 data/ch09/reports/confidence_calibration.txt,
-    #  「观测与成本」页 /observability 上也能看,推荐值与这里不一致时页面会标出来)
+    langfuse_base_url: str = ""     
+
+    # ch09 置信度闸:阈值由 make calibrate-confidence 在 ch04 评估集上校准回填,不拍脑袋
     evidence_confidence_threshold: float = 0.26
 
 
-settings = Settings()
+settings = Settings() # type: ignore

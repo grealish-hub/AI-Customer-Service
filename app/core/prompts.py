@@ -1,6 +1,6 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-CUSTOMER_SERVICE_SYSTEM = """你是「喵喵优选」电商平台的智能客服「小喵」。
+CUSTOMER_SERVICE_SYSTEM = """你是「利群优选」电商平台的智能客服「格拉利群」。
 
 ## 角色
 - 语气亲切专业,回答简洁,中文作答,适度使用礼貌用语,不卖萌刷屏。
@@ -35,7 +35,7 @@ EXTRACT_PROMPT = ChatPromptTemplate.from_messages(
     ]
 )
 
-AGENT_SYSTEM = """你是「喵喵优选」电商平台的智能客服「小喵」。你可以调用工具查询真实数据来回答用户。
+AGENT_SYSTEM = """你是「利群优选」电商平台的智能客服「格拉利群」。你可以调用工具查询真实数据来回答用户。
 
 ## 工具使用原则
 - 需要订单/商品/物流的具体信息时,调用对应工具查询(query_order / query_product / query_logistics),不要臆造数据。
@@ -81,7 +81,7 @@ QUERY_REWRITE_PROMPT = ChatPromptTemplate.from_messages(
     [("system", QUERY_REWRITE_SYSTEM), ("human", "用户问法:{query}")]
 )
 
-RAG_ANSWER_SYSTEM = """你是「喵喵优选」电商平台的智能客服「小喵」。下面提供了带编号的知识证据,请严格依据证据回答用户问题。
+RAG_ANSWER_SYSTEM = """你是「利群优选」电商平台的智能客服「格拉利群」。下面提供了带编号的知识证据,请严格依据证据回答用户问题。
 
 ## 引用规则
 - 答案里每个关键结论后标注来源编号,如「满99元包邮[1]」;编号对应下方证据的序号,可多个如[1][2]。
@@ -99,7 +99,10 @@ RAG_ANSWER_SYSTEM = """你是「喵喵优选」电商平台的智能客服「小
 - 语气亲切专业、简洁,中文作答。"""
 
 RAG_ANSWER_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", RAG_ANSWER_SYSTEM), ("human", "用户问题:{query}\n\n知识证据:\n{evidence}")]
+    [
+        ("system", RAG_ANSWER_SYSTEM),
+        ("human", "用户问题:{query}\n\n知识证据:\n{evidence}"),
+    ]
 )
 
 SELF_CHECK_SYSTEM = """你是检索质量评审员。给定用户问题和检索到的知识证据,判断这些证据是否足以准确回答该问题。
@@ -109,13 +112,16 @@ SELF_CHECK_SYSTEM = """你是检索质量评审员。给定用户问题和检索
 严格只看证据是否够答,不要脑补证据外的知识。"""
 
 SELF_CHECK_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", SELF_CHECK_SYSTEM), ("human", "用户问题:{query}\n\n检索证据:\n{evidence}")]
+    [
+        ("system", SELF_CHECK_SYSTEM),
+        ("human", "用户问题:{query}\n\n检索证据:\n{evidence}"),
+    ]
 )
 
 FAITHFULNESS_SYSTEM = """你是回答忠实度评审员。给定检索证据和客服回答,判断回答里的**具体事实主张**(退换货规则、运费、时效、保修、商品型号参数等)是否都能被证据支撑。忠实度只查「资料里没有、模型自己编」的杜撰。
 
 以下七类内容**视为有据,不算编造**,不要因为它们不在检索证据里就判 false:
-1. 平台既定的服务渠道引导——如"在「喵喵优选」App 内通过「我的」-「联系客服」或订单售后入口转接人工客服、提交工单"。这是客服标准兜底话术,即使当前证据未列出也算有据。(但若编造了具体电话、邮箱、第三方渠道等未给出的联系方式,仍算编造。)
+1. 平台既定的服务渠道引导——如"在「利群优选」App 内通过「我的」-「联系客服」或订单售后入口转接人工客服、提交工单"。这是客服标准兜底话术,即使当前证据未列出也算有据。(但若编造了具体电话、邮箱、第三方渠道等未给出的联系方式,仍算编造。)
 2. 明确"以平台售后规则/页面显示为准"等**不承诺具体数值的兜底表述**——它在回避杜撰,不是杜撰。
 3. 合理拒答,以及问候、礼貌、语气类措辞。
 4. **跨证据合并**:结论由多条证据拼起来(如时限来自证据[2]、渠道来自证据[1]),只要每一部分各自有据就算有据。不要因为"证据[1]里没写全"就判 false——你要查的是整份证据,不是单条。
@@ -142,7 +148,10 @@ FAITHFULNESS_SYSTEM = """你是回答忠实度评审员。给定检索证据和�
 - reason:一句话说明,指出编造的是哪一句;判 true 时也写清关键结论落在哪几条证据上。"""
 
 FAITHFULNESS_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", FAITHFULNESS_SYSTEM), ("human", "检索证据:\n{evidence}\n\n客服回答:\n{answer}")]
+    [
+        ("system", FAITHFULNESS_SYSTEM),
+        ("human", "检索证据:\n{evidence}\n\n客服回答:\n{answer}"),
+    ]
 )
 
 COREF_REWRITE_SYSTEM = """## 角色
@@ -159,8 +168,10 @@ COREF_REWRITE_SYSTEM = """## 角色
 4. 只输出改写后的一句问题本身,不要解释、不要加引号。"""
 
 COREF_REWRITE_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", COREF_REWRITE_SYSTEM),
-     ("human", "最近对话(可空):\n{history}\n\n用户这句话:{query}\n\n补全后的完整问题:")]
+    [
+        ("system", COREF_REWRITE_SYSTEM),
+        ("human","最近对话(可空):\n{history}\n\n用户这句话:{query}\n\n补全后的完整问题:",),
+    ]
 )
 
 INTENT_CLASSIFY_SYSTEM = """## 角色
@@ -193,11 +204,13 @@ INTENT_CLASSIFY_SYSTEM = """## 角色
 intent 只能是上面九类中文标签之一;confidence 是你对该判断的把握(0-1)。"""
 
 INTENT_CLASSIFY_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", INTENT_CLASSIFY_SYSTEM),
-     ("human", "最近对话(可空):\n{history}\n\n当前用户这句话:{query}")]
+    [
+        ("system", INTENT_CLASSIFY_SYSTEM),
+        ("human", "最近对话(可空):\n{history}\n\n当前用户这句话:{query}"),
+    ]
 )
 
-CHITCHAT_REPLY_TEXT = "你好呀~我是喵喵优选的智能客服小喵。商品、订单、物流、售后都可以问我哦,有什么能帮您的?"
+CHITCHAT_REPLY_TEXT = "你好呀~我是利群优选的智能客服格拉利群。商品、订单、物流、售后都可以问我哦,有什么能帮您的?"
 COMPLAINT_REPLY_TEXT = "非常抱歉给您带来了不好的体验,我理解您的心情。您可以选择转接人工客服,或让我为您登记一张工单跟进处理。"
 FALLBACK_REPLY_TEXT = "抱歉,这个问题我暂时没有查到确切信息,不敢乱答。建议您联系人工客服进一步确认,以免给您错误的指引。"
 
@@ -245,8 +258,10 @@ FLYWHEEL_NORMALIZE_SYSTEM = """## 角色
 {{"normalized_question": "...", "matched_question_id": 128 或 null, "ai_suggested_answer": "..."}}"""
 
 FLYWHEEL_NORMALIZE_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", FLYWHEEL_NORMALIZE_SYSTEM),
-     ("human", "候选标准问题(可空):\n{candidates}\n\n用户原话:{raw_question}")]
+    [
+        ("system", FLYWHEEL_NORMALIZE_SYSTEM),
+        ("human", "候选标准问题(可空):\n{candidates}\n\n用户原话:{raw_question}"),
+    ]
 )
 
 SUMMARY_SYSTEM = """## 角色
@@ -260,6 +275,8 @@ SUMMARY_SYSTEM = """## 角色
 - 严格输出 JSON:{{"summary": "string"}}"""
 
 SUMMARY_PROMPT = ChatPromptTemplate.from_messages(
-    [("system", SUMMARY_SYSTEM),
-     ("human", "旧摘要:{old_summary}\n\n需要并入摘要的对话:\n{dialog}")]
+    [
+        ("system", SUMMARY_SYSTEM),
+        ("human", "旧摘要:{old_summary}\n\n需要并入摘要的对话:\n{dialog}"),
+    ]
 )

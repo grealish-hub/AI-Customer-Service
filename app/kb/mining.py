@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime
+from typing import cast
 
 from pydantic import BaseModel, Field
 
@@ -32,9 +33,9 @@ class QaExtraction(BaseModel):
 async def extract_qa(conversation_texts: list[str], model=None) -> list[QaPair]:
     model = model or get_chat_model()
     chain = MINING_PROMPT | model.with_structured_output(QaExtraction)
-    result: QaExtraction = await chain.ainvoke(
+    result = cast(QaExtraction, await chain.ainvoke(
         {"conversations": "\n---\n".join(conversation_texts)}
-    )
+    ))
     qs, ans = result.questions, result.answers
     if len(qs) != len(ans):
         # 并列数组本应一一对应;长度不一致(模型偶发)按较短对齐,记警告不静默错位
@@ -55,13 +56,7 @@ async def _load_conversation_texts() -> list[tuple[str, str]]:
 
 
 async def mine(batch_size: int = 20, model=None) -> dict:
-    """可重跑 job:对话 → 分批 LLM 抽取写 staging → 整体去重 → kept 停在暂存表等人审。
-
-    **不直接写 knowledge_chunks**:抽出来的问答对是模型从聊天记录里归纳的,客服当时那句
-    回答可能只对那一单成立,可能带着具体订单号和收货地址,也可能只是一句「稍等我帮您看看」。
-    这种东西进了库,之后每次检索都可能被捞出来当依据。所以挖完就停,人在 /kb 页面
-    「对话挖知识」那张卡片上逐条采纳或弃用,采纳的才入库(见 app/api/kb.py 的 staging 两个端点)。
-    """
+    """可重跑 job:对话 → 分批 LLM 抽取写 staging → 整体去重 → kept 停在暂存表等人审。"""
     sources = await _load_conversation_texts()
     batch_no = datetime.now().strftime("mine-%Y%m%d%H%M%S")
     # 1) 分批抽取 → 写 staging(extracted)

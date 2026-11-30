@@ -23,8 +23,7 @@ async def query_faq(keyword: str, category: str | None = None) -> dict:
     hits = await retrieval.search_knowledge(
         query, strategy="hybrid_rerank", category=category, bm25_text=bm25_text)
 
-    # 品类过滤稳健性:category 由模型自由填写,常猜错入库值(如「商品手册」≠ 实存「商品规格手册」),
-    # 精确过滤会把结果清空致误拒答。过滤后为空/全弱则回退到不过滤重试(过滤是优化、非硬约束)。
+    # 品类过滤稳健性:过滤后为空/全弱则回退到不过滤重试(过滤是优化、非硬约束)。
     if category and (not hits or hits[0]["rerank_score"] < settings.rerank_min_score):
         hits = await retrieval.search_knowledge(
             query, strategy="hybrid_rerank", category=None, bm25_text=bm25_text)
@@ -51,7 +50,7 @@ async def query_faq(keyword: str, category: str | None = None) -> dict:
     ]
     evidence = "\n".join(f"[{c['n']}] {c['question']}: {c['answer']}" for c in citations)
     return {"sufficient": True, "evidence": evidence, "citations": citations}
-
+    # `evidence`是拼好的文本给模型看，`citations`是结构化数据给前端用
 
 # query_faq 走 RAG 管线(改写+混合检索+重排+自评,多次上游往返):远慢于默认 5s 给 30s;
 # 超时多为上游慢而非瞬时抖动,重试大概率仍超时纯烧时间 → max_retries=0(沿 ch05 NO_RETRY 的理由)

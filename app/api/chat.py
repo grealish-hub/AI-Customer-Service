@@ -1,6 +1,6 @@
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -17,7 +17,7 @@ def _sse(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-def _sse_error(message: str) -> AsyncIterator[str]:
+def _sse_error(message: str) -> Iterator[str]:
     yield "event: error\n"
     yield _sse({"message": message})
 

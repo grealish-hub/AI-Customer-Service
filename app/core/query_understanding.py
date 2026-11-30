@@ -19,7 +19,7 @@ class _Expanded(BaseModel):
 
 
 async def understand(query: str) -> dict:
-    """口语→标准问法 + 同义词扩展。扁平字段(list[str],非嵌套对象),避开 glm-5.2 502。
+    """口语→标准问法 + 同义词扩展。扁平字段(list[str],非嵌套对象)。
     模型异常则回落原问题、扩展词留空:改写只是让检索更好命中,不是检索的前提条件,
     这一步挂了应该退化成「拿用户原话去查」,不该把整个请求带崩。"""
     model = llm.structured(_Rewrite)

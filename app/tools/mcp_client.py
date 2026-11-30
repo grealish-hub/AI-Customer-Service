@@ -68,10 +68,10 @@ async def fetch_mcp_specs() -> list[ToolSpec]:
     specs: list[ToolSpec] = []
     for server in _connections():
         try:
-            # 我们侧超时封顶:连接拒绝会快速失败,但 Server 假死(TCP 接了不回话)只受 adapters
-            # 默认超时保护——现问现拿每步都拉清单,最坏延迟必须封住
-            tools = await asyncio.wait_for(_get_tools_of(server_name=server),
-                                           timeout=settings.mcp_tool_timeout)
+            # 超时封顶:连接拒绝会快速失败,但 Server 假死(TCP 接了不回话)只受 adapters 默认超时保护
+            tools = await asyncio.wait_for(
+                _get_tools_of(server_name=server),
+                timeout=settings.mcp_tool_timeout)
         except Exception as e:  # noqa: BLE001 单台不可达/假死:告警+跳过,不拖垮本轮对话
             logger.warning("MCP Server「%s」不可达,本轮跳过其工具:%s", server, type(e).__name__)
             continue

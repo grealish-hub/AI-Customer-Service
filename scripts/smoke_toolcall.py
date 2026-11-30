@@ -1,4 +1,4 @@
-"""真实验证 glm-5.2 直连上游能否返回结构化 tool_calls。go/no-go 风险闸。"""
+"""测试模型能否返回结构化 tool_calls。"""
 import asyncio
 
 from langchain_core.tools import tool

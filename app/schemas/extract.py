@@ -18,9 +18,7 @@ class RequestType(str, Enum):
 class AfterSalesTicket(BaseModel):
     """从用户售后描述中提取的结构化工单。"""
 
-    order_id: str | None = Field(
-        default=None, description="订单号,原文未出现则为 null,禁止编造"
-    )
+    order_id: str | None = Field(default=None, description="订单号,原文未出现则为 null,禁止编造")
     request_type: RequestType = Field(description="用户诉求类型")
     expected_solution: str = Field(description="用户期望的处理方案,一句话概括")
 
@@ -28,6 +26,6 @@ class AfterSalesTicket(BaseModel):
     @classmethod
     def _normalize_missing_order_id(cls, v: object) -> object:
         # 模型偶尔把"没有订单号"表达成占位字符串而非省略参数,统一归一为 None
-        if isinstance(v, str) and v.strip().lower() in {"", "null", "none", "n/a", "无"}:
+        if isinstance(v, str) and v.strip().lower() in {"", "null", "none", "n/a", "无","没有","不存在","未设置"}:
             return None
         return v

@@ -93,18 +93,19 @@ async def test_stream_turn_maps_events(monkeypatch, no_summary_task):
     from langchain_core.messages import AIMessage, ToolMessage
 
     class FakeGraph:
-        async def astream(self, inp, config, stream_mode=None):
+        async def astream(self, inp, config, stream_mode=None, version=None):
+            assert version == "v2"
             # messages 模式:main_agent 的 token
-            yield ("messages", (AIMessage("已"), {"langgraph_node": "main_agent"}))
-            yield ("messages", (AIMessage("发货"), {"langgraph_node": "main_agent"}))
+            yield {"type": "messages", "data": (AIMessage("已"), {"langgraph_node": "main_agent"})}
+            yield {"type": "messages", "data": (AIMessage("发货"), {"langgraph_node": "main_agent"})}
             # messages 模式:非答复节点 token 应被过滤
-            yield ("messages", (AIMessage("订单"), {"langgraph_node": "classify_intent"}))
+            yield {"type": "messages", "data": (AIMessage("订单"), {"langgraph_node": "classify_intent"})}
             # updates 模式:工具帧 + citations + actions
-            yield ("updates", {"agent_tools": {"messages": [
-                ToolMessage(content="{}", tool_call_id="1", name="query_logistics")]}})
-            yield ("updates", {"retrieve_knowledge": {"citations": [{"n": 1}]}})
-            yield ("updates", {"complaint_reply": {"answer": "抱歉",
-                    "suggested_actions": [{"type": "transfer_human"}]}})
+            yield {"type": "updates", "data": {"agent_tools": {"messages": [
+                ToolMessage(content="{}", tool_call_id="1", name="query_logistics")]}}}
+            yield {"type": "updates", "data": {"retrieve_knowledge": {"citations": [{"n": 1}]}}}
+            yield {"type": "updates", "data": {"complaint_reply": {"answer": "抱歉",
+                    "suggested_actions": [{"type": "transfer_human"}]}}}
 
     monkeypatch.setattr(runtime, "get_graph", lambda: FakeGraph())
     events = [e async for e in runtime.stream_turn("u1", "订单1001物流", None)]
@@ -140,12 +141,13 @@ async def test_stream_turn_dedups_actions_before_emitting(monkeypatch, no_summar
     monkeypatch.setattr(runtime.repository, "append_message", fake_append)
 
     class FakeGraph:
-        async def astream(self, inp, config, stream_mode=None):
+        async def astream(self, inp, config, stream_mode=None, version=None):
+            assert version == "v2"
             # agent 在多个 ReAct 轮次重复提议 create_ticket
-            yield ("updates", {"main_agent": {
-                "suggested_actions": [{"type": "transfer_human"}, {"type": "create_ticket"}]}})
-            yield ("updates", {"main_agent": {
-                "suggested_actions": [{"type": "create_ticket"}]}})
+            yield {"type": "updates", "data": {"main_agent": {
+                "suggested_actions": [{"type": "transfer_human"}, {"type": "create_ticket"}]}}}
+            yield {"type": "updates", "data": {"main_agent": {
+                "suggested_actions": [{"type": "create_ticket"}]}}}
 
     monkeypatch.setattr(runtime, "get_graph", lambda: FakeGraph())
     events = [e async for e in runtime.stream_turn("u1", "hi", None)]
@@ -167,10 +169,11 @@ async def test_stream_turn_emits_interrupt_event(monkeypatch, no_summary_task):
         def __init__(self, value): self.value = value
 
     class FakeGraph:
-        async def astream(self, inp, config, stream_mode=None):
-            yield ("updates", {"fetch_order": None})
-            yield ("updates", {"__interrupt__": (Intr(
-                {"type": "select_order", "orders": [{"order_id": "1001"}]}),)})
+        async def astream(self, inp, config, stream_mode=None, version=None):
+            assert version == "v2"
+            yield {"type": "updates", "data": {"fetch_order": None}}
+            yield {"type": "updates", "data": {"__interrupt__": (Intr(
+                {"type": "select_order", "orders": [{"order_id": "1001"}]}),)}}
 
     monkeypatch.setattr(runtime, "get_graph", lambda: FakeGraph())
     events = [e async for e in runtime.stream_turn("u1", "我要退款", None)]

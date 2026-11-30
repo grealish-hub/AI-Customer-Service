@@ -3,16 +3,16 @@ import re
 from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
-HEADERS = [("#", "h1"), ("##", "h2"), ("###", "h3"), ("####", "h4")]
+HEADERS_TO_SPLIT_ON = [("#", "h1"), ("##", "h2"), ("###", "h3"), ("####", "h4")]
 # 中文无词边界,分隔符优先段落/换行,再句末标点,最后逐字
 CJK_SEPARATORS = ["\n\n", "\n", "。", "！", "？", "；", "!", "?", ";", "，", " ", ""]
 
 
 def split_sections(md: str) -> list[Document]:
-    splitter = MarkdownHeaderTextSplitter(headers_to_split_on=HEADERS, strip_headers=True)
+    splitter = MarkdownHeaderTextSplitter(headers_to_split_on=HEADERS_TO_SPLIT_ON, strip_headers=True)
     return splitter.split_text(md)
 
-
+# overlap = 0 交给 apply_sentence_overlap() 处理重叠
 def recursive_split(text: str, chunk_size: int, chunk_overlap: int = 0) -> list[str]:
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size, chunk_overlap=chunk_overlap,
@@ -20,7 +20,7 @@ def recursive_split(text: str, chunk_size: int, chunk_overlap: int = 0) -> list[
     )
     return splitter.split_text(text)
 
-
+# 从文本中提取句子:有标点结尾和无标点结尾的句子都能比配上
 _SENT_RE = re.compile(r"[^。！？!?…\n]*[。！？!?…\n]|[^。！？!?…\n]+$")
 
 
@@ -29,8 +29,9 @@ def _split_sentences(text: str) -> list[str]:
 
 
 def _trailing_sentences(text: str, max_chars: int) -> str:
-    """取 text 结尾若干**完整句**作为重叠,总长尽量不超过 max_chars;
-    单句超长则整句保留(优先「不留半截话」)。"""
+    """取 text 结尾若干完整句作为重叠,总长尽量不超过 max_chars.单句超长则整句保留不截断
+
+    作为后一个 chunk 的开头重叠"""
     out: list[str] = []
     total = 0
     for s in reversed(_split_sentences(text)):
@@ -50,6 +51,8 @@ def apply_sentence_overlap(chunks: list[str], overlap: int) -> list[str]:
         out.append(ov + chunks[i] if ov else chunks[i])
     return out
 
+# *****************
+# 处理 markdown表格
 
 _TABLE_SEP_RE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
 

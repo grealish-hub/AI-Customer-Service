@@ -42,7 +42,7 @@ _OUT_JSON = _OUT_DIR / "rag_eval.json"
 _OUT_TXT = _OUT_DIR / "rag_eval.txt"
 
 STRATEGIES = ["vector", "bm25", "hybrid", "hybrid_rerank"]
-GRADED_BUCKETS = ["A_policy", "B_model", "C_colloquial", "E_multi"]  # 可作答桶
+GRADED_BUCKETS = ["A_policy", "B_model", "C_colloquial", "E_multi"]  # 可作答桶:政策类、型号类、口语类、跨文档类
 # 读图小注要用人话称呼这些策略与题型:喂字段名进去,模型就会照抄 C_colloquial 上页面
 STRATEGY_LABEL = {"vector": "纯向量", "bm25": "纯 BM25", "hybrid": "混合",
                   "hybrid_rerank": "混合 + 重排"}

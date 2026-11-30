@@ -5,8 +5,6 @@
 -- 本章只靠 useful 自评判入池(useful=false 才入,不单独存该字段);ch09 会给这张表 ALTER 加归并字段
 -- =============================================================
 
--- 确保中文 ENUM 定义值/DEFAULT/COMMENT 按 utf8mb4 解析
--- (否则 latin1 默认的 mysql client 会把中文 double-encode,ENUM 值存成乱码)
 SET NAMES utf8mb4;
 
 CREATE TABLE low_confidence_questions (

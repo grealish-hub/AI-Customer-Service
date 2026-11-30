@@ -1,3 +1,5 @@
+"""封装 Milvus 的底层操作"""
+
 import asyncio
 import functools
 from concurrent.futures import ThreadPoolExecutor
@@ -21,7 +23,7 @@ async def acall(fn, *args, **kwargs):
     """在专用单线程上执行同步 pymilvus 调用(供 async 在线路径用)。"""
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(_EXECUTOR, functools.partial(fn, *args, **kwargs))
-
+    # `await` 等待结果时，异步服务的事件循环可以继续处理别的任务，不会被这次同步 Milvus 调用直接卡住
 _CLIENT: MilvusClient | None = None
 _ensured: set[str] = set()
 
@@ -82,10 +84,12 @@ def flush(client: MilvusClient, collection: str = COLLECTION) -> None:
 
 
 def _cat_expr(category: str | None) -> str:
+    """根据 category 构建 Milvus 过滤表达式"""
     return f'category == "{category}"' if category else ""
 
 
 def _hit(h: dict) -> dict:
+    """将 Milvus 搜索结果转换为 JSON 格式"""
     e = h["entity"]
     return {"id": h["id"], "score": float(h["distance"]),
             "question": e["question"], "answer": e["answer"],

@@ -12,6 +12,7 @@ from typing import Annotated
 
 from typing_extensions import TypedDict
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -45,7 +46,7 @@ async def main():
         graph = b.compile(checkpointer=cp)
 
         # A) 非流式:首跑应带 __interrupt__
-        config = {"configurable": {"thread_id": "smoke-int-1"}}
+        config: RunnableConfig = {"configurable": {"thread_id": "smoke-int-1"}}
         out = await graph.ainvoke({"messages": [("human", "我要退款")]}, config)
         print("A ainvoke keys=", list(out.keys()))
         print("A __interrupt__=", out.get("__interrupt__"))
@@ -71,10 +72,8 @@ async def main():
               "tasks_interrupts=", [t.interrupts for t in snap.tasks])
         # C'') 流式 resume
         print("C'' astream resume:")
-        async for mode, chunk in graph.astream(
-                Command(resume="2002"), config2, stream_mode=["messages", "updates"]):
-            print("  ", mode, chunk if mode == "updates"
-                  else (chunk[0].content, chunk[1].get("langgraph_node")))
+        async for mode, chunk in graph.astream(Command(resume="2002"), config2, stream_mode=["messages", "updates"]):
+            print("  ", mode, chunk if mode == "updates"else (chunk[0].content, chunk[1].get("langgraph_node")))
 
         # D) 直接调用被中断节点(无 runnable 上下文)——记录 interrupt() 在图外的真实行为
         from langgraph.errors import GraphInterrupt
@@ -85,8 +84,7 @@ async def main():
             print("D GraphInterrupt first.value=", e.args[0][0].value if e.args else None)
         except RuntimeError as e:
             print("D RuntimeError(图外不能调 interrupt):", e)
-            print("D 结论:fetch_order 的缺单 interrupt 路径须经【编译图 ainvoke】测,"
-                  "不能直接调节点函数(直接调会 RuntimeError,非 GraphInterrupt)。")
+            print("D 结论:fetch_order 的缺单 interrupt 路径须经【编译图 ainvoke】测,不能直接调节点函数(直接调会 RuntimeError,非 GraphInterrupt)。")
 
 
 if __name__ == "__main__":

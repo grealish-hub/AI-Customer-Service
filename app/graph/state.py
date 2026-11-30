@@ -7,9 +7,10 @@ from langgraph.graph.message import add_messages
 
 def merge_dict(a: dict | None, b: dict | None) -> dict:
     """trace 累加 reducer:后写覆盖同键,其余合并;b 为 None 是重置哨兵。
-    入口(_graph_input)每轮传 trace=None 清零本轮 trace——merge 通道塞 {} 清不掉
-    (merge(旧,{})=旧),故用 None 触发重置,杜绝上一轮条件键(如 retrieve_policy)跨轮残留。
-    图内各节点写 trace 恒为真 dict(从不传 None),故 None 专属入口重置,不误伤累加。"""
+    
+    入口(_graph_input)每轮传 trace=None 清零本轮 trace
+
+    (merge(旧,{})=旧),用 None 触发重置"""
     if b is None:
         return {}
     return {**(a or {}), **b}

@@ -1,5 +1,4 @@
-"""CLI:把 data/kb/*.md 切块写入 knowledge_chunks(pending)。之后跑 vectorize_kb.py。
-运行:PYTHONPATH=. uv run python scripts/build_kb.py(或在录入页 /kb 上按「离线建库」)"""
+"""知识库构建第一步:把 data/kb/*.md 切块写入 knowledge_chunks(状态设为pending)。之后跑 vectorize_kb.py"""
 import asyncio
 
 from app.db import repository

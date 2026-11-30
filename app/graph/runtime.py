@@ -2,6 +2,7 @@ import logging
 from collections.abc import AsyncIterator
 
 from langchain_core.messages import HumanMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 
@@ -54,9 +55,9 @@ def get_graph():
 
 
 async def get_turn_snapshot(conversation_id: int) -> dict:
-    """👎 快照尽力回捞(ch09):读该会话 checkpointer 终态,返回最近一轮的用户问题与召回快照。
+    """快照尽力回捞(ch09):读该会话 checkpointer 终态,返回最近一轮的用户问题与召回快照。
     调用方拿去比对被踩的 question,对得上才用快照——踩历史消息时快照可能已是别轮的,不硬塞。"""
-    config = {"configurable": {"thread_id": str(conversation_id)}}
+    config: RunnableConfig = {"configurable": {"thread_id": str(conversation_id)}}
     st = await get_graph().aget_state(config)
     values = getattr(st, "values", None) or {}
     question = ""
@@ -93,6 +94,7 @@ async def _ensure_conversation(user_id: str, conversation_id: int | None) -> tup
 
 def _graph_input(user_id: str, message: str, cid: int, msg_id: int,
                  summary: str, summary_upto: int) -> dict:
+    """把用户这一轮的消息和本轮初始值，组装成传给 LangGraph 的输入字典。"""
     # 显式重置每轮的输出通道:checkpointer 按 thread_id 持久化 State,这些无 reducer 的标量
     # 会跨轮残留(如上一轮闲聊/投诉的 answer、建工单可选项串到本轮),须在入口清零。
     # messages 有 add_messages reducer(追加=跨轮历史),不清;steps/tokens_used 是本轮预算。
@@ -122,8 +124,8 @@ async def run_turn(user_id, message, conversation_id) -> dict:
     cid, summary, upto = await _ensure_conversation(user_id, conversation_id)
     msg_id = await repository.append_message(cid, "user", content=message)
     # ch09:langfuse_session_id 让同一会话多轮在 Langfuse 界面串成一组(未挂回调时无害)
-    config = {"configurable": {"thread_id": str(cid)},
-              "metadata": {"langfuse_session_id": str(cid)}}
+    config: RunnableConfig = {"configurable": {"thread_id": str(cid)},
+                              "metadata": {"langfuse_session_id": str(cid)}}
     final = await get_graph().ainvoke(
         _graph_input(user_id, message, cid, msg_id, summary, upto), config)
     await summarizer.maybe_schedule_summary(cid)   # ch07 轮后触发检查(后台跑,不阻塞返回)
@@ -134,8 +136,8 @@ async def resume_turn(conversation_id: int, resume_value) -> dict:
     """非流式续跑(供 /api/agent、eval):Command(resume) 回填后跑到下一个中断或结束。"""
     if await repository.get_conversation(conversation_id) is None:
         raise ConversationNotFound(conversation_id)
-    config = {"configurable": {"thread_id": str(conversation_id)},
-              "metadata": {"langfuse_session_id": str(conversation_id)}}
+    config: RunnableConfig = {"configurable": {"thread_id": str(conversation_id)},
+                              "metadata": {"langfuse_session_id": str(conversation_id)}}
     final = await get_graph().ainvoke(Command(resume=resume_value), config)
     await summarizer.maybe_schedule_summary(conversation_id)
     return {"conversation_id": conversation_id, "state": final,
@@ -146,19 +148,20 @@ async def _stream_events(cid: int, stream_source) -> AsyncIterator[dict]:
     """astream 多模式 → 事件 dict。stream_source 为 _graph_input(...)(新一轮)或 Command(resume=...)(续跑)。
     遇 interrupt(updates 块含 __interrupt__,Task 1 冒烟钉死)→ 吐 interrupt 事件并结束本次流
     (前端点选后走 /api/actions/resume 续流)。"""
-    config = {"configurable": {"thread_id": str(cid)},
-              "metadata": {"langfuse_session_id": str(cid)}}
+    config: RunnableConfig = {"configurable": {"thread_id": str(cid)},
+                              "metadata": {"langfuse_session_id": str(cid)}}
     actions: list = []
-    async for mode, chunk in get_graph().astream(
-        stream_source, config, stream_mode=["messages", "updates"],
+    async for part in get_graph().astream(
+        stream_source, config, stream_mode=["messages", "updates"], version="v2",
     ):
-        if mode == "messages":
-            msg, meta = chunk
-            if meta.get("langgraph_node") in ANSWER_NODES:
+        if part["type"] == "messages":
+            msg, meta = part["data"]
+            if meta.get("langgraph_node") in ANSWER_NODES: # 只有这里面的节点生成的才给用户看
                 text = msg.content if isinstance(msg.content, str) else ""
                 if text:
                     yield {"type": "delta", "text": text}
-        elif mode == "updates":
+        elif part["type"] == "updates": # state状态更新
+            chunk = part["data"]
             if "__interrupt__" in chunk:
                 payload = chunk["__interrupt__"][0].value
                 # 带上 conversation_id:中断时不发 done 帧,前端要靠这个才知道续跑用哪个会话。

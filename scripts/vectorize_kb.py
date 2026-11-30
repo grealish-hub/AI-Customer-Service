@@ -1,5 +1,4 @@
-"""CLI:把 knowledge_chunks 里 pending 的块向量化写入 Milvus(幂等可重跑)。
-运行:PYTHONPATH=. uv run python scripts/vectorize_kb.py"""
+"""离线向量化脚本:把 MySQL 中尚未向量化的知识块，转换成向量并写入 Milvus,让它们可以被检索"""
 import asyncio
 
 from app.kb import dualwrite, milvus_client

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import case, func, select, update
 
-import app.db.base as db          # 用模块属性引用,便于测试 monkeypatch async_session
+import app.db.base as db          
 from app.db.models import (
     Conversation,
     EvalRun,
@@ -419,6 +419,7 @@ async def increment_occurrence(review_id: int) -> None:
 
 
 async def set_matched_review(lcq_id: int, review_id: int) -> None:
+    """设置匹配的审核行id"""
     async with db.async_session() as s:
         row = await s.get(LowConfidenceQuestion, lcq_id)
         if row is not None:

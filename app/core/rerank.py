@@ -17,7 +17,7 @@ def _rerank_url() -> str:
     base = settings.rerank_base_url.rstrip("/")
     if not _VERSION_SEG.search(base):
         base += "/v1"
-    return base + "/rerank"
+    return base + "/rerank" # 硅基流动 https://api.siliconflow.cn/v1/rerank
 
 
 _RETRY_STATUS = {429, 500, 502, 503, 504}
@@ -25,7 +25,7 @@ _RETRIES = 3          # 限流退避重试次数
 _BACKOFF = 1.5        # 秒,每次翻倍
 
 
-async def _post(url, json, headers, timeout):
+async def _post(url, json, headers, timeout) -> httpx.Response:
     """带退避重试:子句拆分之后一个问题要打好几次 /rerank,上游按秒限流,
     突发流量会撞 429。这是瞬时限流不是坏请求,退一步再试就过去了;
     连试几次还不行才抛出去(评估脚本会把这一轮记成失败,不会静默算低分)。"""
@@ -51,6 +51,8 @@ async def _post(url, json, headers, timeout):
             await asyncio.sleep(_BACKOFF * (2 ** i))
     if last is None and last_exc is not None:
         raise last_exc
+    if last is None:
+        raise ValueError("No response from rerank server")
     return last
 
 

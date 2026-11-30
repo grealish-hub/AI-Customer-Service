@@ -28,9 +28,24 @@ FALLBACK_REPLY = FALLBACK_REPLY_TEXT
 
 
 def _user_text(state) -> str:
+    """从对话历史中提取「最近的用户消息」文本。"""
     for m in reversed(state.get("messages", [])):
         if isinstance(m, HumanMessage):
-            return m.content or ""
+            content = m.content
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                parts: list[str] = []
+                for block in content:
+                    if isinstance(block, dict):
+                        text = block.get("text")
+                        parts.append(text if isinstance(text, str) else str(block))
+                    elif isinstance(block, str):
+                        parts.append(block)
+                    else:
+                        parts.append(str(block))
+                return "".join(parts)
+            return str(content or "")
     return ""
 
 
@@ -163,9 +178,7 @@ async def resolve_reference(state) -> dict:
 
 
 async def classify_intent(state) -> dict:
-    """意图四件套:八类 + confidence + 「其他」兜底。吃 resolved_query(空则回落原话)+ 最近历史
-    判当前意图(应对物流→退款→物流漂移)。把归属出口 route 落进 State(供 _agent_messages 判注入、
-    log 留痕;route_by_intent 条件边按同一 INTENT_TO_ROUTE 分流,单一来源不漂移)。"""
+    """意图识别 + confidence + route 分流(按意图映射到五出口)。"""
     query = state.get("resolved_query") or _user_text(state)
     r = await intent_mod.classify(query, _history_text(state))
     intent, conf = r["intent"], r["confidence"]
@@ -332,20 +345,19 @@ async def main_agent(state, config=None) -> dict:
 
 async def agent_tools(state) -> dict:
     """ReAct 行动步(ch08):一切工具经统一执行引擎。create_ticket(唯一写操作)走确认流——
-    参数齐则节点顶部 interrupt 推工单预览(interrupt 前只做纯计算,resume 重跑安全,照 fetch_order
-    范式);参数缺则交引擎按「校验拦下」回灌,模型自然向用户追问,不弹卡。
-    submit_refund 仍拦成前端退款表单(ch06 语义不变)。"""
+    参数齐则节点顶部 interrupt 推工单预览(interrupt 前只做纯计算,resume 重跑安全,照 fetch_order范式);
+    参数缺则交引擎按「校验拦下」回灌,模型自然向用户追问,不弹卡
+    submit_refund 仍拦成前端退款表单(ch06 语义不变)。只读操作随手执行"""
     last = state["messages"][-1]
     cid = state.get("conversation_id", 0)
     uid = state.get("user_id", "")
-    specs = {s.name: s for s in await registry.get_all_specs()}   # ch08:执行侧同样现拉
+    specs = {s.name: s for s in await registry.get_all_specs()}   
 
     # 建工单确认:先纯校验(无副作用),参数齐才 interrupt;resume 回 {"confirmed": bool}
     ticket_calls = [tc for tc in last.tool_calls if tc["name"] == "create_ticket"]
     tspec = specs.get("create_ticket")
     decision = None
-    if ticket_calls and tspec is not None \
-            and engine.validate_args(tspec, dict(ticket_calls[0].get("args") or {})) is None:
+    if ticket_calls and tspec is not None and engine.validate_args(tspec, dict(ticket_calls[0].get("args") or {})) is None:
         first_args = ticket_calls[0]["args"]
         decision = interrupt({"type": "confirm_ticket",
                               "preview": {"ticket_type": first_args.get("ticket_type", "咨询"),
@@ -356,9 +368,8 @@ async def agent_tools(state) -> dict:
     not_owned = False        # 这一轮有没有人报了不属于自己的订单号
     for tc in last.tool_calls:
         if tc["name"] == "submit_refund":
-            # submit_refund 在这里就被拦成前端表单、不进执行引擎,所以工具内那道归属校验
-            # 对它不生效,得在拦截之前判一次。不然退款入口就成了绕过校验的后门。
-            if not business.owns_order(uid, str(tc["args"].get("order_id") or "")):
+            # submit_refund 在这里就被拦成前端表单、不进执行引擎,所以工具内那道归属校验对它不生效,得在拦截之前判一次。不然退款入口就成了绕过校验的后门。
+            if not business.owns_order(uid, str(tc["args"].get("order_id") or "")): # 归属校验不通过
                 not_owned = True
                 tool_msgs.append(ToolMessage(
                     content="没有找到这位用户的这笔订单,本次不发起退款。请如实告知没查到,"
@@ -394,7 +405,7 @@ async def agent_tools(state) -> dict:
                     uid, str((tc.get("args") or {}).get("order_id") or "")):
                 not_owned = True
             tool_msgs.append(run.tool_message)
-    # 拒绝之后给一条出路:把他名下的单亮出来点选,否则他既查不到,也不知道自己的单号是多少
+    # 只要本轮出现过有人报了不属于自己的订单号,就把他名下的单亮出来点选,否则他既查不到,也不知道自己的单号是多少
     if not_owned:
         actions.append({"type": "select_order", "orders": business.list_user_orders(uid)})
     out = {"messages": tool_msgs}

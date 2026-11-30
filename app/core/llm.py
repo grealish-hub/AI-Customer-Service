@@ -1,8 +1,10 @@
 import logging
+from typing import Any, TypeVar, cast
 
 from langchain_core.exceptions import OutputParserException
+from langchain_core.runnables import Runnable, RunnableLambda
 from langchain_openai import ChatOpenAI
-from pydantic import PrivateAttr
+from pydantic import BaseModel, PrivateAttr
 
 from app.config import settings
 
@@ -16,7 +18,8 @@ def _diff_usage(cur: dict, prev: dict) -> dict:
     out: dict = {}
     for k, v in cur.items():
         p = prev.get(k)
-        if isinstance(v, dict):
+        # 递归:上层累加器在累加嵌套 details 时,拿到的同样是增量而不是累计值(因为嵌套字典中也可能有用量信息)
+        if isinstance(v, dict): 
             out[k] = _diff_usage(v, p if isinstance(p, dict) else {})
         elif isinstance(v, (int, float)):
             out[k] = max(0, v - (p if isinstance(p, (int, float)) else 0))
@@ -28,19 +31,20 @@ def _diff_usage(cur: dict, prev: dict) -> dict:
 class _CumulativeUsageChatOpenAI(ChatOpenAI):
     """修正流式用量被重复累加的问题。
 
-    有些 OpenAI 兼容通道在**每个** chunk 上都重报一遍**累计**用量,而 langchain-openai
-    把各 chunk 的用量**相加**。两件事凑到一起,一次调用的 token 数会被放大到 chunk 条数倍
+    有些 OpenAI 兼容通道在每个 chunk 上都重报一遍累计用量,而 langchain-openai
+    把各 chunk 的用量相加。两件事凑到一起,一次调用的 token 数会被放大到 chunk 条数倍
     ——实测 24 个 chunk、input 恒为 11,聚合出来是 264。ch09 的成本账按这个数统计,
     整体虚高一个量级;ch05 早先那道 token 预算闸也因此第一步就跳闸,工具从没执行过。
     开关救不了:`stream_usage=False` 时上游照发、库照加。
-
-    修法是在 chunk 转换的入口把累计值换成增量,再交给上游逻辑去加,加完正好等于最后一个
-    chunk 的累计值。只在末尾报一次用量的规范通道不受影响(增量就等于它本身)。
     """
 
     _prev_usage: dict = PrivateAttr(default_factory=dict)
 
-    def _convert_chunk_to_generation_chunk(self, chunk, default_chunk_class, base_generation_info):
+    def _convert_chunk_to_generation_chunk(
+        self, chunk, default_chunk_class, base_generation_info
+    ):
+        '''修复:在入口处把"累计值"换成"相对上一个 chunk 的增量",再交给上层去相加。
+        增量之和正好等于最后一个 chunk 的累计值'''
         usage = chunk.get("usage") if isinstance(chunk, dict) else None
         if usage:
             prev = self._prev_usage
@@ -52,19 +56,13 @@ class _CumulativeUsageChatOpenAI(ChatOpenAI):
             chunk = {**chunk, "usage": _diff_usage(usage, prev)}
             self._prev_usage = usage
         return super()._convert_chunk_to_generation_chunk(
-            chunk, default_chunk_class, base_generation_info)
+            chunk, default_chunk_class, base_generation_info
+        )
 
 
-def get_chat_model(streaming: bool = False, model: str | None = None,
-                   temperature: float | None = None) -> ChatOpenAI:
-    """直连聊天上游,说 OpenAI 协议。
-    model 显式覆盖模型名(意图识别可配更大模型求准),None 时回落 settings.chat_model。
-    ch09:usage 统一收口——流式也回传 token(等效 stream_options.include_usage),
-    否则 Langfuse 按意图统计只有非流式调用的账,主力 Agent 全漏。
-
-    temperature 默认 0.3(答用户的话要有点人味)。**当评委用的链路要显式传 0**:
-    同一份证据+同一份答案,0.3 下重放四次给出过 5/6、5/6、6/6、6/6 三种结果,
-    量出来的分数里就混进了采样噪声——评估要的是可复现,不是多样性。"""
+def get_chat_model(
+    streaming: bool = False, model: str | None = None, temperature: float | None = None
+) -> ChatOpenAI:
     return _CumulativeUsageChatOpenAI(
         model=model or settings.chat_model,
         base_url=settings.chat_base_url,
@@ -89,7 +87,9 @@ def _thinking_kwargs() -> dict:
     if settings.chat_reasoning_split:
         # 只认字面量 "true" 会把填 1 / yes / on 的人坑了:那几种写法本意是开,却会被转成
         # False 显式发出去,等于亲手关掉这项兜底。填 false / 0 才是真的要关。
-        extra["reasoning_split"] = settings.chat_reasoning_split.strip().lower() in _TRUTHY
+        extra["reasoning_split"] = (
+            settings.chat_reasoning_split.strip().lower() in _TRUTHY
+        )
     if extra:
         kwargs["extra_body"] = extra
     if settings.chat_reasoning_effort:
@@ -134,8 +134,16 @@ def needs_non_streaming_tools(model: str | None = None) -> bool:
     return any(f in name for f in _NO_STREAM_TOOLCALL_FAMILIES)
 
 
-def structured(schema, *, model: str | None = None, streaming: bool = True,
-               temperature: float | None = None):
+T = TypeVar("T", bound=BaseModel)
+
+
+def structured(
+    schema: type[T],
+    *,
+    model: str | None = None,
+    streaming: bool = True,
+    temperature: float | None = None,
+) -> Runnable[Any, T]:
     """要结构化结果就用这个,别直接 with_structured_output——它默认走 json_schema,
     那条路解析正文,会被模型多吐的思考正文带崩。
 
@@ -147,26 +155,30 @@ def structured(schema, *, model: str | None = None, streaming: bool = True,
 
     temperature 透传给底层模型:当评委用的结构化链路传 0(见 get_chat_model 的说明)。
     """
-    from langchain_core.runnables import RunnableLambda
-
     name = (model or settings.chat_model or "").lower()
     if needs_non_streaming_tools(model):
-        streaming = False        # 这类模型流式不吐 tool_calls,见 _NO_STREAM_TOOLCALL_FAMILIES
+        streaming = False  # 这类模型流式不吐 tool_calls,见 _NO_STREAM_TOOLCALL_FAMILIES
     m = get_chat_model(streaming=streaming, model=model, temperature=temperature)
     fc = m.with_structured_output(schema, method="function_calling")
 
     def _log(attempt: int, why: str) -> None:
         # 带上通道:同一个模型换个上游行为就不一样,只打模型名排障时定位不到
-        logger.warning("%s 经 %s 的 function calling 第 %s 次没成(%s),%s",
-                       name, settings.chat_base_url, attempt, why,
-                       "原样重试一次" if attempt == 1 else "抛给调用点")
+        logger.warning(
+            "%s 经 %s 的 function calling 第 %s 次没成(%s),%s",
+            name,
+            settings.chat_base_url,
+            attempt,
+            why,
+            "原样重试一次" if attempt == 1 else "抛给调用点",
+        )
 
     def _no_tool_calls() -> OutputParserException:
         return OutputParserException(
-            f"{name} 经 {settings.chat_base_url} 连着两次都没返回 tool_calls")
+            f"{name} 经 {settings.chat_base_url} 连着两次都没返回 tool_calls"
+        )
 
-    def _run(x):
-        for attempt in (1, 2):     # 偶发不返回 tool_calls,原样重试一次
+    def _run(x: Any) -> T:
+        for attempt in (1, 2):  # 偶发不返回 tool_calls,原样重试一次
             try:
                 r = fc.invoke(x)
             except Exception as e:
@@ -175,11 +187,11 @@ def structured(schema, *, model: str | None = None, streaming: bool = True,
                     raise
                 continue
             if r is not None:
-                return r
+                return cast(T, r)
             _log(attempt, "响应里没有 tool_calls")
         raise _no_tool_calls()
 
-    async def _arun(x):
+    async def _arun(x: Any) -> T:
         for attempt in (1, 2):
             try:
                 r = await fc.ainvoke(x)
@@ -189,7 +201,7 @@ def structured(schema, *, model: str | None = None, streaming: bool = True,
                     raise
                 continue
             if r is not None:
-                return r
+                return cast(T, r)
             _log(attempt, "响应里没有 tool_calls")
         raise _no_tool_calls()
 
