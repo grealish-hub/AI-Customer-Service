@@ -918,7 +918,7 @@ wheels = [
 ]
 
 [[package]]
-name = "mewhelp"
+name = "AIhelper"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

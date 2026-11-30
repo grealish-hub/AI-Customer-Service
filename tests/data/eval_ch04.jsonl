@@ -18,8 +18,8 @@
 {"id": "A18", "bucket": "A_policy", "query": "价格保护怎么申请,多少天内有效", "expect_section": ["价格保护"], "expect_points": ["7 天内", "差价"], "should_refuse": false}
 {"id": "A19", "bucket": "A_policy", "query": "智能设备第一次用怎么安装激活", "expect_section": ["设备安装"], "expect_points": ["App", "2.4G Wi-Fi"], "should_refuse": false}
 {"id": "A20", "bucket": "A_policy", "query": "人工客服在哪里找,服务时间是几点到几点", "expect_section": ["人工客服"], "expect_points": ["联系客服", "9:00 至 22:00"], "should_refuse": false}
-{"id": "A21", "bucket": "A_policy", "query": "喵金等级要年消费多少钱,有什么生日礼", "expect_section": ["会员等级"], "expect_points": ["5000 元起", "猫罐头礼盒"], "should_refuse": false}
-{"id": "A22", "bucket": "A_policy", "query": "喵银会员能打几折,年消费门槛多少", "expect_section": ["会员等级"], "expect_points": ["1000 元起", "95 折"], "should_refuse": false}
+{"id": "A21", "bucket": "A_policy", "query": "金等级要年消费多少钱,有什么生日礼", "expect_section": ["会员等级"], "expect_points": ["5000 元起", "猫罐头礼盒"], "should_refuse": false}
+{"id": "A22", "bucket": "A_policy", "query": "银会员能打几折,年消费门槛多少", "expect_section": ["会员等级"], "expect_points": ["1000 元起", "95 折"], "should_refuse": false}
 {"id": "A23", "bucket": "A_policy", "query": "新疆西藏内蒙的运费是多少,能参与包邮吗", "expect_section": ["运费与包邮", "配送范围"], "expect_points": ["偏远地区"], "should_refuse": false}
 {"id": "A24", "bucket": "A_policy", "query": "积分是怎么累计的,退货了积分会扣回去吗", "expect_section": ["积分怎么攒"], "expect_points": ["1 元累计 1 积分", "同步扣回"], "should_refuse": false}
 {"id": "A25", "bucket": "A_policy", "query": "活动期间拿到的双倍积分算不算等级升级", "expect_section": ["积分怎么攒"], "expect_points": ["双倍积分不计入等级升级"], "should_refuse": false}
@@ -234,7 +234,7 @@
 {"id": "E54", "bucket": "E_multi", "query": "智能猫砂盆 Pro 的除臭和 Lite 的除臭有什么区别", "expect_section": ["MH-LP100", "MH-LP50"], "expect_sections_all": [["MH-LP100"], ["MH-LP50"]], "expect_points": ["活性炭除臭", "物理除臭盖板"], "should_refuse": false}
 {"id": "E55", "bucket": "E_multi", "query": "摄像头画质多少,能不能双向说话,存储怎么解决", "expect_section": ["MH-CAM1", "MH-FD30"], "expect_sections_all": [["MH-CAM1"], ["MH-FD30"]], "expect_points": ["2K 分辨率", "双向语音", "128G TF 卡"], "should_refuse": false}
 {"id": "E56", "bucket": "E_multi", "query": "退货运费险有吗,没有的话无理由退货运费怎么算", "expect_section": ["退换货运费承担", "会员专属售后权益"], "expect_sections_all": [["退换货运费承担"], ["会员专属售后权益"]], "expect_points": ["无理由退货的退回运费由买家承担", "退换货运费权益 1 次/月"], "should_refuse": false}
-{"id": "E57", "bucket": "E_multi", "query": "喵银和喵金分别要年消费多少,生日礼有什么不一样", "expect_section": ["会员权益 / 会员等级", "会员等级与积分规则"], "expect_sections_all": [["会员权益 / 会员等级"], ["会员等级与积分规则"]], "expect_points": ["1000 元起", "5000 元起", "猫罐头礼盒"], "should_refuse": false}
+{"id": "E57", "bucket": "E_multi", "query": "银和金分别要年消费多少,生日礼有什么不一样", "expect_section": ["会员权益 / 会员等级", "会员等级与积分规则"], "expect_sections_all": [["会员权益 / 会员等级"], ["会员等级与积分规则"]], "expect_points": ["1000 元起", "5000 元起", "猫罐头礼盒"], "should_refuse": false}
 {"id": "E58", "bucket": "E_multi", "query": "我买的加热垫想退,已经用过一次算不算影响二次销售", "expect_section": ["适用范围", "退货政策"], "expect_sections_all": [["适用范围"], ["退货政策"]], "expect_points": ["不影响二次销售", "7 天无理由退货"], "should_refuse": false}
 {"id": "E59", "bucket": "E_multi", "query": "换货只能换同款吗,想换型号怎么办,退了重买运费谁付", "expect_section": ["换货条件", "退换货运费承担"], "expect_sections_all": [["换货条件"], ["退换货运费承担"]], "expect_points": ["不同型号或颜色需先退货", "买家承担"], "should_refuse": false}
 {"id": "E60", "bucket": "E_multi", "query": "客服几点上班,联系不上的时候投诉多久响应", "expect_section": ["人工客服", "处理时限"], "expect_sections_all": [["人工客服"], ["处理时限"]], "expect_points": ["9:00 至 22:00", "投诉", "1 小时"], "should_refuse": false}
