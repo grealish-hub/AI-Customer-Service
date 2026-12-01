@@ -24,32 +24,33 @@
   ];
 
   const CSS = `
-  .mh-nav { margin-top: 12px; }
+  .mh-nav { margin-top: 14px; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
   .mh-nav .row {
     display: flex; flex-wrap: wrap; align-items: stretch;
-    border: 3px solid #2b2632; background: #fffaf0; box-shadow: 3px 3px 0 #2b2632;
+    border: 1px solid #dce5f0; border-radius: 14px; overflow: hidden;
+    background: #fff; box-shadow: 0 3px 12px rgba(32, 73, 130, .07);
   }
   .mh-nav .row a {
-    display: flex; align-items: center; gap: 6px; padding: 7px 13px; font-size: 13px;
-    text-decoration: none; color: #2b2632; border-right: 3px solid #2b2632; font-weight: 700;
+    display: flex; align-items: center; gap: 6px; padding: 10px 14px; font-size: 13px;
+    text-decoration: none; color: #405a79; font-weight: 600;
   }
-  .mh-nav .row a:last-child { border-right: 0; }
-  .mh-nav .row a.on { background: #ff9f57; }
+  .mh-nav .row a:hover { background: #eff6ff; color: #1d4ed8; }
+  .mh-nav .row a.on { background: #dbeafe; color: #1d4ed8; }
   .mh-nav .row .brand {
-    display: flex; align-items: center; padding: 7px 12px; font-size: 12px;
-    background: #2b2632; color: #fff6e6; border-right: 3px solid #2b2632; letter-spacing: 1px;
+    display: flex; align-items: center; padding: 10px 14px; font-size: 12px;
+    background: #2563eb; color: #fff; letter-spacing: .2px; font-weight: 700;
   }
-  .mh-nav .row .grow { flex: 1; border-right: 3px solid #2b2632; }
+  .mh-nav .row .grow { flex: 1; }
   .mh-nav .sub {
-    display: flex; flex-wrap: wrap; border: 3px solid #2b2632; border-top: 0;
-    background: #fff6e6; box-shadow: 3px 3px 0 #2b2632;
+    display: flex; flex-wrap: wrap; margin-top: 6px; padding: 3px;
+    border: 1px solid #dce5f0; border-radius: 11px; background: #fff;
   }
   .mh-nav .sub a {
-    padding: 5px 12px; font-size: 12px; text-decoration: none; color: #2b2632;
-    border-right: 3px solid #2b2632;
+    padding: 6px 12px; font-size: 12px; text-decoration: none; color: #405a79;
+    border-radius: 8px;
   }
-  .mh-nav .sub a:last-child { border-right: 0; }
-  .mh-nav .sub a.on { background: #ff9f57; font-weight: 700; }
+  .mh-nav .sub a:hover { background: #eff6ff; }
+  .mh-nav .sub a.on { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
   @media (max-width: 640px) { .mh-nav .row .grow { display: none; } }
   `;
 
