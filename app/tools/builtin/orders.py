@@ -5,11 +5,22 @@ from langchain_core.tools import InjectedToolArg, tool
 from pydantic import Field
 
 from app.tools import registry
-from app.tools.business import order_snapshot, owns_order
+from app.tools.business import list_user_orders, order_snapshot, owns_order
 
 # 查不到和不是本人的单回同一句话。分开回就成了枚举 oracle:攻击者靠回答差异
 # 就能挨个试出哪些订单号真实存在。
 NOT_OWNED = {"error": "没有找到您的这笔订单", "code": "order_not_owned"}
+
+
+@tool
+async def query_my_orders(
+    user_id: Annotated[str, InjectedToolArg],
+) -> dict:
+    """查询当前登录用户名下的订单列表。用户询问“我有哪些订单”“查一下我的订单”“我当前的订单”等时调用。
+    不需要用户提供订单号。发起人身份由系统注入,不要向用户询问或自行填写 user_id。"""
+    if not user_id:
+        return {"error": "无法确认当前用户身份,暂时不能查询订单", "orders": []}
+    return {"orders": list_user_orders(user_id)}
 
 
 @tool
@@ -39,6 +50,6 @@ async def query_product(
     }
 
 
-registry.register(registry.spec_from_langchain_tool(
-    query_order, source="builtin", inject_user_id=True))
+registry.register(registry.spec_from_langchain_tool(query_order, source="builtin", inject_user_id=True))
+registry.register(registry.spec_from_langchain_tool(query_my_orders, source="builtin", inject_user_id=True))
 registry.register(registry.spec_from_langchain_tool(query_product, source="builtin"))

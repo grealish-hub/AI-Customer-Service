@@ -18,7 +18,7 @@ logs/
 *.pid
 data/ch10/*
 !data/ch10/reports
-note.txt
+note.md
 tmp/
 
 # 运行日志:后台页发起的作业与 dev.sh 启动日志,本地产物不入库
