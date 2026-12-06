@@ -40,8 +40,7 @@ async def _kb_text_by_section() -> dict[str, str]:
     rows = await milvus_client.acall(work)
     out: dict[str, str] = collections.defaultdict(str)
     for r in rows:
-        out[r.get("section_path", "") or ""] += \
-            f"{r.get('question', '')}:{r.get('answer', '')}\n"
+        out[r.get("section_path", "") or ""] += f"{r.get('question', '')}:{r.get('answer', '')}\n"
     return out
 
 
@@ -52,8 +51,7 @@ async def main() -> int:
     errs: list[str] = []
     warns: list[str] = []
 
-    for label, values in (("id", [r["id"] for r in rows]),
-                          ("query", [r["query"] for r in rows])):
+    for label, values in (("id", [r["id"] for r in rows]),("query", [r["query"] for r in rows])):
         dup = [v for v, n in collections.Counter(values).items() if n > 1]
         if dup:
             errs.append(f"{label} 重复:{dup}")
