@@ -2,42 +2,43 @@
  "meta": {
   "days": 7,
   "source": "Langfuse",
-  "generated_at": "2026-07-17 18:17",
-  "recovered_from": "dev-notes/ch09-cost-report.txt(同一轮 make cost-report 的输出)"
+  "generated_at": "2026-12-06 16:38",
+  "window_from": "2026-11-29T08:38:09Z",
+  "window_to": "2026-12-06T08:38:09Z"
  },
  "rows": [
   {
+   "intent": "退款退货",
+   "tokens": 14092,
+   "count": 1,
+   "avg_tokens": 14092,
+   "share": 0.5253
+  },
+  {
    "intent": "商品咨询",
-   "tokens": 8821,
-   "count": 3,
-   "avg_tokens": 2940,
-   "share": 0.47
+   "tokens": 6234,
+   "count": 1,
+   "avg_tokens": 6234,
+   "share": 0.2324
   },
   {
-   "intent": "物流",
-   "tokens": 7942,
+   "intent": "订单",
+   "tokens": 5222,
    "count": 1,
-   "avg_tokens": 7942,
-   "share": 0.42
+   "avg_tokens": 5222,
+   "share": 0.1946
   },
   {
-   "intent": "闲聊",
-   "tokens": 1957,
+   "intent": "其他",
+   "tokens": 1280,
    "count": 1,
-   "avg_tokens": 1957,
-   "share": 0.1
-  },
-  {
-   "intent": "售后",
-   "tokens": 0,
-   "count": 1,
-   "avg_tokens": 0,
-   "share": 0.0
+   "avg_tokens": 1280,
+   "share": 0.0477
   }
  ],
- "total_tokens": 18720,
- "total_requests": 6,
+ "total_tokens": 26828,
+ "total_requests": 4,
  "read_notes": {
-  "cost_by_intent": "你看物流单均 token 飙到 7,942,说明这单次提问背后套了很长的工具链,所以赶紧先给物流瘦 prompt 或换小模型。"
+  "cost_by_intent": "退款退货单均 14,092 token、占 52.53%,先盯它瘦 prompt 或换小模型。"
  }
 }

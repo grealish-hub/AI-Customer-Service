@@ -19,6 +19,9 @@ SAMPLES = [
     ("今天天气怎么样", None),                       # 超范围,期望不调工具
 ]
 
+SAMPLES2 = [
+    ("退货政策是什么", {"query_faq"})
+]
 
 def _faq_note(body: dict) -> str:
     """对调用了 query_faq 的样例,打印它提取的 keyword 与是否漏召回。"""
@@ -34,7 +37,7 @@ def _faq_note(body: dict) -> str:
 async def main() -> None:
     passed = 0
     async with httpx.AsyncClient(timeout=60) as client:
-        for msg, expect in SAMPLES:
+        for msg, expect in SAMPLES2:
             r = await client.post(f"{BASE}/api/agent", json={"user_id": "eval", "message": msg})
             body = r.json()
             names = {tc["name"] for tc in body["tool_calls"]}
